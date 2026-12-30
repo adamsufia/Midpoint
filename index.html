@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Midpoint</title>
+<meta name="description" content="A daily geography game: fly the shortest route between two capitals and name the capital closest to the halfway point.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:ital,wght@0,400;0,700;1,400&family=B612+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 38 38" aria-hidden="true"><path class="logo-arc" d="M5 27 Q19 3 33 27"/><circle class="logo-end" cx="5" cy="27" r="3.4"/><circle class="logo-end" cx="33" cy="27" r="3.4"/><circle class="logo-mid" cx="19" cy="15" r="3.6"/></svg>
+      <div>
+        <h1>MIDPOINT</h1>
+        <span class="edition" id="edition">Daily flight</span>
+      </div>
+    </div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Distance units">
+        <button type="button" id="u-km" aria-pressed="true">KM</button>
+        <button type="button" id="u-mi" aria-pressed="false">MI</button>
+      </div>
+      <button type="button" class="icon-btn" id="btn-help" aria-label="How to play">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.8v.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btn-stats" aria-label="Your stats">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-9"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="col" aria-label="Today's route">
+      <div class="board" id="board">
+        <div class="board-head">
+          <div class="kv"><span>FLIGHT</span><b id="flight">MP 001</b></div>
+          <div class="kv"><span>ROUTE</span><b id="route-dist">0 km</b></div>
+          <div class="kv"><span>HALFWAY AT</span><b id="half-dist">0 km</b></div>
+        </div>
+        <div class="route-row">
+          <span class="lbl">FROM</span>
+          <div class="flaps" id="from" role="img" aria-label=""></div>
+          <span class="route-sub" id="from-sub"></span>
+        </div>
+        <div class="route-row">
+          <span class="lbl">TO</span>
+          <div class="flaps" id="to" role="img" aria-label=""></div>
+          <span class="route-sub" id="to-sub"></span>
+        </div>
+      </div>
+
+      <p class="prompt">You're flying the shortest route between these two capitals. <b>At exactly halfway</b>, which capital city is closest to the plane?</p>
+
+      <figure class="chart" id="chart" style="margin:0">
+        <svg id="map" role="img" aria-label="World map showing the two capitals and your guesses"></svg>
+        <span class="chart-status" id="chart-status">Loading map…</span>
+        <div class="chart-tools">
+          <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+          <button type="button" id="zoom-reset" aria-label="Show the whole world">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.3 2.6 14.7 0 17M12 3.5c-2.6 2.3-2.6 14.7 0 17"/></svg>
+          </button>
+        </div>
+        <figcaption class="chart-note">
+          <span class="key"><i class="k-end"></i>The two capitals</span>
+          <span class="key"><i class="k-guess"></i>Your guesses</span>
+          <span class="key"><i class="k-route"></i>Flight path</span>
+          <span class="zoom-tip" id="zoom-tip">Drag to pan · Ctrl + scroll to zoom</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="col" aria-label="Your guesses">
+      <div class="panel">
+        <div class="practice" id="practice" hidden>
+          <span id="practice-text">Practice flight. It doesn't count toward your streak.</span>
+          <button type="button" class="linkish" id="back-daily">Back to today's flight</button>
+        </div>
+
+        <form class="guess-form" id="guess-form" autocomplete="off">
+          <input id="guess" type="text" inputmode="search" placeholder="Type a capital or a country" aria-label="Your guess" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest" spellcheck="false" autocapitalize="words">
+          <button type="submit" class="btn ink" id="guess-btn">GUESS</button>
+          <ul class="suggest" id="suggest" role="listbox" aria-label="Matching capitals" hidden></ul>
+        </form>
+
+        <p class="hint" id="hint">
+          <svg viewBox="0 0 26 10" aria-hidden="true"><path class="hint-line" d="M1 8 Q13 -2 25 8" fill="none"/></svg>
+          <span id="hint-text"></span>
+        </p>
+
+        <ol class="log" id="log" aria-label="Guesses"></ol>
+
+        <div class="result" id="result" hidden>
+          <h2 id="result-title"></h2>
+          <p class="answer" id="result-answer"></p>
+          <p class="aha" id="result-aha"></p>
+          <div class="actions">
+            <button type="button" class="btn primary" id="btn-share">Copy result</button>
+            <button type="button" class="btn" id="btn-practice">Practice flight</button>
+          </div>
+          <textarea class="share-fallback" id="share-fallback" aria-label="Your result to copy" readonly hidden></textarea>
+          <span class="next" id="next"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>A new flight leaves every day at midnight, your local time. Distances are measured over the globe, the way real planes fly.</p>
+    <p>Coastlines: Natural Earth via world-atlas. 196 capitals.</p>
+  </footer>
+</div>
+
+<dialog id="dlg-help" aria-labelledby="help-title">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="help-title">HOW TO PLAY</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <ol>
+      <li>Every day there's a flight between two capital cities. It takes the shortest route over the globe, like a real plane.</li>
+      <li>Name the capital city that's <b>closest to the exact halfway point</b> of that flight. You get 6 guesses.</li>
+      <li>Each guess shows how far that capital is from the halfway point, an arrow pointing toward it, and its rank. Rank #1 is the answer.</li>
+      <li>Miss 3 times and the flight path appears on the map.</li>
+    </ol>
+    <p class="muted">Tip: on a flat map, long east–west routes curve toward the pole. The real halfway point is often further north (or south) than it looks.</p>
+    <div class="tiers" aria-label="What the colours mean">
+      <span class="rank" style="--tier:var(--r1)">#1</span><span>You found it</span>
+      <span class="rank" style="--tier:var(--r2)">#2–5</span><span>Very close</span>
+      <span class="rank" style="--tier:var(--r3)">#6–15</span><span>Close</span>
+      <span class="rank" style="--tier:var(--r4)">#16–40</span><span>Getting warmer</span>
+      <span class="rank" style="--tier:var(--r5)">#41+</span><span>Way off</span>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-stats" aria-labelledby="stats-title">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="stats-title">YOUR FLIGHT LOG</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <div class="stats-row">
+      <div><b id="st-played">0</b><span>Played</span></div>
+      <div><b id="st-win">0</b><span>Win %</span></div>
+      <div><b id="st-streak">0</b><span>Streak</span></div>
+      <div><b id="st-max">0</b><span>Best streak</span></div>
+    </div>
+    <p class="muted">Guesses needed</p>
+    <div class="distbars" id="st-dist"></div>
+    <p class="muted">Stats are saved in this browser only.</p>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script src="logic.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
